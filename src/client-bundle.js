@@ -5215,14 +5215,11 @@ module.exports = {
         const configHint = configHintFor(bal && bal.error);
         pushIdentityGroups(groups, 'anchorGroup', providerGroup);
 
-        // v1.6 T7：未适配账户渲染"未适配"弱提示
-        if (bal && bal.unmapped) {
-          trailingErrorGroups.push(fieldSpan('unmapped', 'unmapped',
-            React.createElement('span', { className: 'bi-muted', title: t('ui.balanceLookupIsNotYet') }, t('ui.notSupported'))));
-        }
+        // v2.1：未适配账户不再显示「未适配」弱提示——积分类模型（无价格/无账户接口）
+        // 属常态，显示它只会反复打扰；服务商与模型名仍照常展示，本地 token 账本不受影响。
         // 已纳入兼容性基线、但服务商没有公开的账户余额/配额接口：保留服务商、模型和
         // 本地 token 账本，不把“没有公开接口”误说成“插件未适配”。
-        else if (bal && bal.accountDataUnavailable) {
+        if (bal && bal.accountDataUnavailable) {
           trailingErrorGroups.push(fieldSpan('unmapped', 'account-data-unavailable',
             React.createElement('span', { className: 'bi-muted', title: t('ui.accountDataUnavailableDetail') }, t('ui.accountDataUnavailable'))));
         }
