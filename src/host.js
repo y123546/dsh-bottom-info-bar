@@ -2331,12 +2331,8 @@ export default {
     }
 
     // 谱系归并只是本会话花费的增强项：任何失败都只降级为“只算选中会话”，绝不冒泡打挂
-    // 整个 getUsageSummary（否则余额照常显示、花费整块不可用）。每次启动只提示一次。
-    function warnSessionLineageUnavailable(err) {
-      if (sessionLineageWarningShown) return
-      sessionLineageWarningShown = true
-      console.warn('[dsh-bottom-info-bar] session lineage unavailable; current-session totals use the selected session only: ' + String((err && err.message) || err))
-    }
+    // 整个 getUsageSummary（否则余额照常显示、花费整块不可用）。超时属正常降级，不刷日志。
+    function warnSessionLineageUnavailable() {}
 
     async function readSessionLineageItems() {
       let controller = null
@@ -4792,15 +4788,8 @@ export default {
       } else {
         rec.pricingStatus = 'unpriced';
         rec.pricingVersion = null;
-        // 诊断：理论上本插件任一实例的 PRICING 均应同步；若此处为 false 说明存在多副本或键名不匹配。
-        // 每个模型仅首次出现时提醒一次，防止未收录模型（如订阅目录下的混合路由）高频刷日志
-        const modelKey = createHash('sha256').update(rec.model).digest('hex');
-        if (!unpricedWarnedModels.has(modelKey) && unpricedWarnedModels.size < 128) {
-          unpricedWarnedModels.add(modelKey);
-          console.warn('[dsh-bottom-info-bar] 记账未计价（每模型仅提示一次）：model="' + rec.model.slice(0, 200) + '" 价目表含该模型=' + Boolean(
-            Object.hasOwn(PRICING, rec.model) || Object.hasOwn(PRICING, rec.provider + ':' + rec.model)
-          ));
-        }
+        // 未收录模型（如订阅目录下的混合路由）只记账、不猜价；界面按 pricingStatus 走
+        // “暂不可计算”。这里不再逐模型刷 console.warn，避免启动日志被刷满。
       }
       const writeError = await appendUsageJournal(rec);
       if (writeError) {
